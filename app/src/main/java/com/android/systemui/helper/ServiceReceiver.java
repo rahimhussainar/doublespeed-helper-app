@@ -7,7 +7,7 @@
  ============================================================================
  */
 
-package hev.sockstun;
+package com.android.systemui.helper;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -34,6 +34,14 @@ public class ServiceReceiver extends BroadcastReceiver {
 				} else {
 					context.startService(i.setAction(TProxyService.ACTION_CONNECT));
 				}
+			}
+			
+			// Always start clipboard monitoring service on boot
+			Intent clipboardIntent = new Intent(context, ClipboardMonitorService.class);
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				context.startForegroundService(clipboardIntent);
+			} else {
+				context.startService(clipboardIntent);
 			}
 		}
 	}

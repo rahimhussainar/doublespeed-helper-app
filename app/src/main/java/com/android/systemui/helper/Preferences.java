@@ -7,7 +7,7 @@
  ============================================================================
  */
 
-package hev.sockstun;
+package com.android.systemui.helper;
 
 import java.util.Set;
 import java.util.HashSet;
@@ -38,7 +38,7 @@ public class Preferences
 	}
 
 	public String getSocksAddress() {
-		return prefs.getString(SOCKS_ADDR, "127.0.0.1");
+		return prefs.getString(SOCKS_ADDR, "192.53.65.133");
 	}
 
 	public void setSocksAddress(String addr) {
@@ -48,7 +48,7 @@ public class Preferences
 	}
 
 	public int getSocksPort() {
-		return prefs.getInt(SOCKS_PORT, 1080);
+		return prefs.getInt(SOCKS_PORT, 5134);
 	}
 
 	public void setSocksPort(int port) {
@@ -58,7 +58,7 @@ public class Preferences
 	}
 
 	public String getSocksUsername() {
-		return prefs.getString(SOCKS_USER, "");
+		return prefs.getString(SOCKS_USER, "ihiupcnd");
 	}
 
 	public void setSocksUsername(String user) {
@@ -68,7 +68,7 @@ public class Preferences
 	}
 
 	public String getSocksPassword() {
-		return prefs.getString(SOCKS_PASS, "");
+		return prefs.getString(SOCKS_PASS, "k9kfjqyq2bzw");
 	}
 
 	public void setSocksPassword(String pass) {
@@ -102,7 +102,7 @@ public class Preferences
 	}
 
 	public boolean getUdpInTcp() {
-		return prefs.getBoolean(UDP_IN_TCP, false);
+		return prefs.getBoolean(UDP_IN_TCP, true);
 	}
 
 	public void setUdpInTcp(boolean enable) {
@@ -142,7 +142,7 @@ public class Preferences
 	}
 
 	public boolean getGlobal() {
-		return prefs.getBoolean(GLOBAL, false);
+		return prefs.getBoolean(GLOBAL, true);
 	}
 
 	public void setGlobal(boolean enable) {

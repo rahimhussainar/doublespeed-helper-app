@@ -7,7 +7,7 @@
  ============================================================================
  */
 
-package hev.sockstun;
+package com.android.systemui.helper;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -33,8 +33,8 @@ public class TProxyService extends VpnService {
 	private static native void TProxyStopService();
 	private static native long[] TProxyGetStats();
 
-	public static final String ACTION_CONNECT = "hev.sockstun.CONNECT";
-	public static final String ACTION_DISCONNECT = "hev.sockstun.DISCONNECT";
+	public static final String ACTION_CONNECT = "com.doublespeed.proxy.CONNECT";
+	public static final String ACTION_DISCONNECT = "com.doublespeed.proxy.DISCONNECT";
 
 	static {
 		System.loadLibrary("hev-socks5-tunnel");
@@ -66,6 +66,16 @@ public class TProxyService extends VpnService {
 	public void startService() {
 		if (tunFd != null)
 		  return;
+
+		// Add stealth delay before connecting
+		if (StealthHelper.shouldAddStealthDelay()) {
+			new Thread(new Runnable() {
+				@Override
+				public void run() {
+					StealthHelper.addConnectionDelay();
+				}
+			}).start();
+		}
 
 		Preferences prefs = new Preferences(this);
 

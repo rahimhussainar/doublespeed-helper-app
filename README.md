@@ -1,73 +1,182 @@
-[English](https://github.com/heiher/sockstun/blob/main/README.md ) |  [Русский](https://github.com/heiher/sockstun/blob/main/README_RU.md)
-# SocksTun
+# Android System Helper App
 
-[![status](https://github.com/heiher/sockstun/actions/workflows/build.yaml/badge.svg?branch=main&event=push)](https://github.com/heiher/sockstun)
-
-A simple and lightweight VPN over socks5 proxy for Android. It is based on a high-performance and low-overhead [tun2socks](https://github.com/heiher/hev-socks5-tunnel).
-
-[<img src="https://github.com/heiher/sockstun/blob/main/.github/badges/get-it-on.png"
-    alt="Get it on GitHub"
-    height="80">](https://github.com/heiher/sockstun/releases)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-    alt="Get it on F-Droid"
-    height="80">](https://f-droid.org/packages/hev.sockstun)
+A stealth Android app that provides clipboard management and HTTP request capabilities via ADB commands.
 
 ## Features
 
-* Redirect TCP connections.
-* Redirect UDP packets. (Fullcone NAT, UDP-in-UDP and UDP-in-TCP [^1])
-* Simple username/password authentication.
-* Specifying DNS addresses.
-* IPv4/IPv6 dual stack.
-* Global/per-App modes.
+### 1. Clipboard Management
+- Capture and store clipboard history
+- Works around Android 10+ clipboard restrictions
+- Stealth operation with no visible notifications
 
-## How to Build
+### 2. HTTP Requests
+- Make HTTP requests using clipboard content or direct URLs
+- Supports GET, POST, PUT, DELETE methods
+- Works with app closed (when URL provided directly)
 
-Fork this project and create a new release, or build manually:
+### 3. VPN/Proxy Support
+- Built-in SOCKS5 tunnel support
+- Proxy configuration via broadcast
 
-```bash
-git clone --recursive https://github.com/heiher/sockstun
-cd sockstun
-gradle assembleDebug
-```
-
-## Socks5 Server
-
-### UDP relay over TCP
+## Installation
 
 ```bash
-git clone --recursive https://github.com/heiher/hev-socks5-server
-cd hev-socks5-server
-make
+# Build the app
+./gradlew assembleDebug
 
-hev-socks5-server conf.yml
+# Install on device
+adb install -r ./app/build/outputs/apk/debug/com.android.systemui.helper-1.0-debug.apk
 ```
 
-```yaml
-main:
-  workers: 4
-  port: 1080
-  listen-address: '::'
+## Usage
 
-misc:
-  limit-nofile: 65535
+### Clipboard Commands
+
+#### Capture Current Clipboard (App must be open)
+```bash
+# Open the clipboard manager
+adb shell am start -n com.android.systemui.helper/.ClipboardManagerActivity
+
+# Capture clipboard content
+adb shell am broadcast -a com.android.systemui.helper.SYNC \
+  -n com.android.systemui.helper/.ClipboardCaptureReceiver
 ```
 
-### UDP relay over UDP
+**Note:** Due to Android 10+ restrictions, clipboard can only be accessed when the app is in the foreground.
 
-Any socks5 server that implements the CONNECT and UDP-ASSOCIATE methods of RFC1928.
+### HTTP Request Commands
 
-## Dependencies
+#### Make HTTP Request with Direct URL (App can be closed)
+```bash
+# GET request
+adb shell am broadcast -a com.android.systemui.helper.HTTP \
+  -n com.android.systemui.helper/.HttpRequestReceiver \
+  --es url "https://api.example.com/data" \
+  --es method GET
 
-* HevSocks5Tunnel - https://github.com/heiher/hev-socks5-tunnel
+# POST request with data
+adb shell am broadcast -a com.android.systemui.helper.HTTP \
+  -n com.android.systemui.helper/.HttpRequestReceiver \
+  --es url "https://api.example.com/submit" \
+  --es method POST \
+  --es data '{"key":"value"}'
 
-## Contributors
+# Request with custom headers
+adb shell am broadcast -a com.android.systemui.helper.HTTP \
+  -n com.android.systemui.helper/.HttpRequestReceiver \
+  --es url "https://api.example.com/data" \
+  --es method GET \
+  --es headers "Authorization: Bearer token;User-Agent: MyApp"
+```
 
-* **hev** - https://hev.cc
-* **ziqi mo** - https://github.com/mosentest
+#### Use Clipboard Content as URL or Data
+```bash
+# First capture clipboard (app must be open)
+adb shell am start -n com.android.systemui.helper/.ClipboardManagerActivity
+adb shell am broadcast -a com.android.systemui.helper.SYNC \
+  -n com.android.systemui.helper/.ClipboardCaptureReceiver
+
+# Then use clipboard content in HTTP request
+adb shell am broadcast -a com.android.systemui.helper.HTTP \
+  -n com.android.systemui.helper/.HttpRequestReceiver
+```
+
+### Proxy Commands
+
+#### Start VPN/Proxy
+```bash
+adb shell am broadcast -a com.android.systemui.helper.START \
+  -n com.android.systemui.helper/.ProxyControlReceiver
+```
+
+#### Stop VPN/Proxy
+```bash
+adb shell am broadcast -a com.android.systemui.helper.STOP \
+  -n com.android.systemui.helper/.ProxyControlReceiver
+```
+
+#### Configure Proxy
+```bash
+adb shell am broadcast -a com.android.systemui.helper.CONFIG \
+  -n com.android.systemui.helper/.ProxyControlReceiver \
+  --es server "proxy.example.com" \
+  --ei port 1080
+```
+
+## Testing with Local Server
+
+### Using Your Mac as Endpoint
+
+1. Find your Mac's IP address:
+```bash
+ifconfig | grep "inet " | grep -v 127.0.0.1 | awk '{print $2}'
+```
+
+2. Start a simple server on your Mac:
+```bash
+# Python HTTP server
+python3 -m http.server 8000
+
+# Or simple echo server
+while true; do 
+  echo -e 'HTTP/1.1 200 OK\n\n{"status":"ok"}' | nc -l 8000
+done
+```
+
+3. Test from Android device:
+```bash
+adb shell am broadcast -a com.android.systemui.helper.HTTP \
+  -n com.android.systemui.helper/.HttpRequestReceiver \
+  --es url "http://YOUR_MAC_IP:8000" \
+  --es method GET
+```
+
+## Architecture
+
+### Main Components
+
+1. **ClipboardCaptureReceiver** - Handles clipboard capture broadcasts
+2. **HttpRequestReceiver** - Handles HTTP request broadcasts  
+3. **ClipboardManagerActivity** - UI for viewing clipboard history
+4. **ClipboardMonitorService** - Background service for clipboard monitoring
+5. **ProxyControlReceiver** - Handles VPN/proxy control
+6. **TProxyService** - SOCKS5 tunnel implementation
+
+### Data Storage
+
+- Clipboard history is stored in SharedPreferences
+- HTTP responses are logged and saved to SharedPreferences
+- Maximum of 100 clipboard items are retained
+
+## Limitations
+
+1. **Android 10+ Clipboard Access**: Apps cannot access clipboard in background
+2. **Implicit Broadcasts**: Android restricts implicit broadcasts; explicit component required
+3. **Network Operations**: Require INTERNET permission
+4. **Foreground Services**: Required for continuous operation
+
+## Security Notes
+
+- The app uses a system-like package name for stealth operation
+- No visible notifications in stealth mode
+- Clipboard data is stored locally in app's private storage
+- HTTP requests are made using standard Android networking
+
+## Troubleshooting
+
+### Clipboard not capturing
+- Ensure app is in foreground when capturing
+- Check logs: `adb logcat | grep ClipboardCapture`
+
+### HTTP requests failing
+- Verify network connectivity
+- Check if target server is accessible
+- Review logs: `adb logcat | grep HttpRequest`
+
+### App not receiving broadcasts
+- Use explicit component (-n flag) in broadcast commands
+- Ensure app is installed: `adb shell pm list packages | grep systemui.helper`
 
 ## License
 
-MIT
-
-[^1]: See [protocol specification](https://github.com/heiher/hev-socks5-core/tree/main?tab=readme-ov-file#udp-in-tcp). The [hev-socks5-server](https://github.com/heiher/hev-socks5-server) supports UDP relay over TCP.
+This project is for educational and development purposes.

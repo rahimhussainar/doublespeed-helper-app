@@ -1,23 +1,23 @@
 apply plugin: 'com.android.application'
 
 android {
-	namespace "hev.sockstun"
+	namespace "com.android.systemui.helper"
 	compileSdkVersion 34
 	ndkVersion "26.3.11579264"
 
 	defaultConfig {
-		applicationId "hev.sockstun"
+		applicationId "com.android.systemui.helper"
 		minSdkVersion 24
 		targetSdkVersion 34
-		versionCode 10
-		versionName "6.0"
+		versionCode 1
+		versionName "1.0"
 		setProperty("archivesBaseName", "$applicationId-$versionName")
 		ndk {
 			abiFilters "armeabi-v7a", "arm64-v8a",'x86','x86_64'
 		}
 		externalNativeBuild {
 			ndkBuild {
-				arguments "APP_CFLAGS+=-DPKGNAME=hev/sockstun -ffile-prefix-map=${rootDir}=."
+				arguments "APP_CFLAGS+=-DPKGNAME=com/android/systemui/helper -ffile-prefix-map=${rootDir}=."
 				arguments "APP_LDFLAGS+=-Wl,--build-id=none"
 			}
 		}
@@ -76,4 +76,6 @@ android {
 
 dependencies {
 	implementation 'androidx.appcompat:appcompat:1.4.1'
+	implementation 'com.google.code.gson:gson:2.10.1'
+	implementation 'androidx.recyclerview:recyclerview:1.2.1'
 }
